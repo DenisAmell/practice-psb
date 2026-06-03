@@ -72,9 +72,7 @@ ROSKAZNA = {
 }
 
 FNS = {
-    # M4 — интерактивный календарь (короткий горизонт; для справки).
     "calendar": "https://www.nalog.gov.ru/rn77/calendar/",
-    # M4 — Open Data: полный XML-календарь + архив релизов с 2014 г.
     "opendata_catalog": "https://www.nalog.gov.ru/opendata/7707329152-kalendar/",
     "opendata_base": "https://data.nalog.ru/opendata/7707329152-kalendar/",
 }
@@ -90,7 +88,6 @@ MOEX = {
     "indices": ["RGBI", "RGBITR"],
 }
 
-# Контакт (для README)
 CONTACT = {
     "name": "Башлыков Никита Валерьевич",
     "telegram": "@Povid1o",

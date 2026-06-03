@@ -1,8 +1,8 @@
 # RU Liquidity Sentinel
 
-Дашборд и пайплайн **Liquidity Stress Index (LSI)** по данным ЦБ, Мосбиржи и казначейства.
+Сбор данных (М1–М5), расчёт **Liquidity Stress Index (LSI)** и Streamlit-дашборд.
 
-Команды — из **корня репозитория** (где лежит `dashboard.py`). В PowerShell: `$env:PYTHONPATH = (Get-Location).Path`. В bash: `export PYTHONPATH="$PWD"`.
+Команды — из **корня репозитория** (где `dashboard.py`). В PowerShell: `$env:PYTHONPATH = (Get-Location).Path`. В bash: `export PYTHONPATH="$PWD"`.
 
 ## 1. Окружение
 
@@ -10,7 +10,7 @@
 pip install -r requirements.txt
 ```
 
-Нужны **pyarrow** (parquet) и для режима ML — **shap** (подтянется с обучением).
+Нужны **pyarrow** (parquet) и для режима ML — **shap**.
 
 ## 2. Данные (парсинг)
 
@@ -18,17 +18,15 @@ pip install -r requirements.txt
 python -m liquidity_sentinel.cli --from 2014-01-01
 ```
 
-Сырые файлы → `data/raw/`, обработанные → `data/processed/`.  
-В дашборде: раздел **Коллекторы** — статус источников и ручное обновление.
+Сырые → `data/raw/`, CSV → `data/processed/`. В дашборде: **Коллекторы**.
 
-## 3. Признаки (модули М1–М5)
+## 3. Признаки
 
 ```powershell
 python scripts/build_features.py
 ```
 
-Итог: `data/processed/features.parquet` — без него LSI не откроется.  
-В дашборде: **LSI → «Пересобрать признаки»** (то же самое).
+Итог: `data/processed/features.parquet`. В дашборде: **LSI → Пересобрать признаки**.
 
 ## 4. Дашборд
 
@@ -36,16 +34,12 @@ python scripts/build_features.py
 streamlit run dashboard.py
 ```
 
-Откроется http://localhost:8501
+| Раздел | Содержание |
+|--------|------------|
+| Коллекторы | сбор и статус источников |
+| LSI | график, вклады, сигналы, стресс-эпизоды |
 
-| Вкладка | Назначение |
-|---------|------------|
-| **Коллекторы** | сырые данные, сбор |
-| **LSI → Обзор** | график, статус, вклады модулей |
-| **LSI → Сигналы** | MAD и флаги по модулям |
-| **LSI → Стресс-эпизоды** | backtest на 2014-12 / 2022-02 / 2023-08 |
-
-**Метод LSI** (сайдбар): **Baseline (формула)** или **ML** (нужна модель, см. п. 5).
+Метод LSI: **Baseline (формула)** или **ML** (нужна модель).
 
 ## 5. ML (опционально)
 
@@ -53,37 +47,24 @@ streamlit run dashboard.py
 python scripts/train_lsi_boosting.py
 ```
 
-Модель: `data/models/lsi_boosting.joblib`. Без файла в UI остаётся только baseline.
-
-## 6. Проверки (CLI)
+## 6. Проверки
 
 ```powershell
-python scripts/verify_tz_episodes.py    # референсные эпизоды
-python scripts/verify_lsi_realism.py    # распределение зон 2024–2026
+python scripts/verify_tz_episodes.py
+python scripts/verify_lsi_realism.py
 ```
 
-Калибровка параметров (разработка): `scripts/calibrate_lsi.py`, `scripts/calibrate_lsi_recent.py`.
+## Docker
+
+```bash
+docker compose up --build
+```
 
 ## LSI
 
-Пороги: зелёный &lt; 40, жёлтый 40–70, красный ≥ 70.
+Пороги: зелёный &lt; 40, жёлтый 40–70, красный ≥ 70.  
+Подробнее: [docs/aggregation_rationale.md](docs/aggregation_rationale.md)
 
-Подробнее по формуле и ML: [docs/aggregation_rationale.md](docs/aggregation_rationale.md)
+## Что не в git
 
-## Что не попадает в git
-
-- `*.pdf`, `*.pptx` и прочие офисные файлы (материалы задания — только локально)
-- `data/raw/`, `data/processed/`, `data/models/` — артефакты сбора и обучения
-- `.venv/`, `practice-psb/` (старый дубликат проекта)
-- См. [.gitignore](.gitignore)
-
-## Структура (кратко)
-
-```
-dashboard.py              → Streamlit
-src/modules/              → М1–М5, признаки
-src/aggregation/          → LSI, backtest, эпизоды
-src/dashboard/            → страницы UI
-liquidity_sentinel/       → CLI сбора данных
-data/processed/           → parquet после сборки
-```
+`data/`, `*.pdf`, `*.pptx`, `.venv/` — см. [.gitignore](.gitignore)

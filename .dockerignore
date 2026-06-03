@@ -1,0 +1,16 @@
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.DS_Store
+.idea/
+.vscode/
+# Собранные данные не кладём в образ — они монтируются томом.
+data/raw/*
+data/processed/*
+ПСБ*.pdf
+*.md

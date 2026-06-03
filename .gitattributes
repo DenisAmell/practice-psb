@@ -1,0 +1,13 @@
+# Единые переводы строк в репозитории (LF), на Windows checkout по настройке Git
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.parquet binary
+*.joblib binary

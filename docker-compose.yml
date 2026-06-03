@@ -1,0 +1,22 @@
+services:
+  dashboard:
+    build: .
+    image: liquidity-sentinel
+    container_name: liquidity-sentinel
+    ports:
+      - "8501:8501"
+    volumes:
+      # Персистентность собранных данных между перезапусками.
+      - ./data:/app/data
+    restart: unless-stopped
+
+  # Разовый сбор данных в офлайн-кэш (запуск: docker compose run --rm collector ...).
+  # По умолчанию собирает всё за период по умолчанию; аргументы можно переопределить.
+  collector:
+    build: .
+    image: liquidity-sentinel
+    profiles: ["tools"]
+    volumes:
+      - ./data:/app/data
+    entrypoint: ["python", "-m", "liquidity_sentinel.cli"]
+    command: []

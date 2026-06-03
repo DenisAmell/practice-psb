@@ -1,0 +1,52 @@
+# --- Среда и секреты ---
+.venv/
+venv/
+.env
+.env.*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+dist/
+build/
+
+# --- IDE / ОС ---
+.idea/
+.vscode/
+.cursor/
+.DS_Store
+Thumbs.db
+*.log
+
+# --- Материалы задания (локально, не в git) ---
+*.pdf
+*.pptx
+*.ppt
+*.doc
+*.docx
+
+# --- Дубликат / черновик (отдельный клон, не часть репо) ---
+practice-psb/
+
+# --- Данные и артефакты (собираются CLI / scripts) ---
+data/raw/*
+data/processed/*
+data/models/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/models/.gitkeep
+
+# --- Крупные бинарники ---
+*.parquet
+*.joblib
+*.pkl
+*.h5
+
+# --- Снимки страниц парсера (лежат в data/raw) ---
+data/**/*.html
+data/**/*.xml

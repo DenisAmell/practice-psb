@@ -71,6 +71,13 @@ ROSKAZNA = {
     ),
 }
 
+FNS = {
+    # M4 — календарь ФНС (Open Data + страница)
+    "calendar": "https://www.nalog.gov.ru/rn77/calendar/",
+    "opendata_catalog": "https://www.nalog.gov.ru/opendata/7707329152-kalendar/",
+    "opendata_base": "https://data.nalog.ru/opendata/7707329152-kalendar/",
+}
+
 MOEX = {
     # M3-контекст — индексы гособлигаций Мосбиржи (ISS API, JSON).
     # RGBI — ценовой индекс ОФЗ, RGBITR — индекс полной доходности.
@@ -82,7 +89,6 @@ MOEX = {
     "indices": ["RGBI", "RGBITR"],
 }
 
-# Контрольное лицо ТЗ (для справки в README/манифесте)
 CONTACT = {
     "name": "Башлыков Никита Валерьевич",
     "telegram": "@Povid1o",

@@ -1,0 +1,3 @@
+# Jupyter — опционально (Python 3.9+ надёжнее; на 3.8 может потребоваться Visual C++ Build Tools)
+ipykernel>=6.29.0,<7
+notebook>=6.5.0,<7

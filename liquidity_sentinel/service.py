@@ -21,6 +21,7 @@ PROCESSED_FILES = {
     "cbr_repo": "m2_cbr_repo.csv",
     "minfin_ofz": "m3_minfin_ofz.csv",
     "moex_rgbi": "m3_moex_indices.csv",
+    "fns_calendar": "m4_fns_calendar.csv",
     "roskazna_eks": "m5_roskazna_eks.csv",
     "cbr_bliquidity": "m5_cbr_bliquidity.csv",
     "cbr_sors": "m5_cbr_sors_files.csv",

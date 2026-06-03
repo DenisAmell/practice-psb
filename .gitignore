@@ -1,18 +1,52 @@
-# Собранные данные (артефакты, не версионируются)
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
+# --- Среда и секреты ---
 .venv/
 venv/
 .env
+.env.*
 
-# OS / IDE
-.DS_Store
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+dist/
+build/
+
+# --- IDE / ОС ---
 .idea/
 .vscode/
+.cursor/
+.DS_Store
+Thumbs.db
+*.log
+
+# --- Материалы задания (локально, не в git) ---
+*.pdf
+*.pptx
+*.ppt
+*.doc
+*.docx
+
+# --- Дубликат / черновик ---
+practice-psb/
+
+# --- Данные и артефакты ---
+data/raw/*
+data/processed/*
+data/models/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/models/.gitkeep
+
+# --- Крупные бинарники ---
+*.parquet
+*.joblib
+*.pkl
+*.h5
+
+# --- Снимки парсера ---
+data/**/*.html
+data/**/*.xml

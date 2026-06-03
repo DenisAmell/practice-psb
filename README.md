@@ -1,130 +1,97 @@
 # RU Liquidity Sentinel
 
-Система раннего предупреждения стресса ликвидности рублёвого денежного рынка
-на основе публичных данных (ПСБ Казначейство, 2026).
+Сбор данных (М1–М5), расчёт **Liquidity Stress Index (LSI)** и единый Streamlit-дашборд.
 
-> **Статус: Этап 1 — автоматический сбор данных.**
-> Реализован слой сбора и нормализации данных из открытых источников
-> (ЦБ РФ, Минфин, Росказна, Мосбиржа). Расчётные модули M1–M5, агрегация (LSI)
-> и LLM-модуль — следующие этапы.
+Команды — из **корня репозитория** (где `dashboard.py`). В PowerShell: `$env:PYTHONPATH = (Get-Location).Path`. В bash: `export PYTHONPATH="$PWD"`.
 
-## Что уже сделано
+## 1. Окружение
 
-Автоматический сбор данных по всем пяти модулям ТЗ из открытых источников.
-Каждый коллектор скачивает сырой ответ источника в `data/raw/`, парсит его и
-сохраняет очищенный CSV в `data/processed/`, изолируя сбои (один недоступный
-источник не роняет остальные).
-
-| Коллектор | Модуль | Источник | Выходной CSV |
-|---|---|---|---|
-| `cbr_reserves` | M1 | ЦБ: обязательные резервы (Excel) | `m1_cbr_reserves.csv` |
-| `cbr_ruonia` | M1 | ЦБ: ставка RUONIA (снапшот) | `m1_cbr_ruonia.csv` |
-| `cbr_keyrate` | M2 | ЦБ: ключевая ставка | `m2_cbr_keyrate.csv` |
-| `cbr_repo` | M2 | ЦБ: аукционы репо | `m2_cbr_repo.csv` |
-| `minfin_ofz` | M3 | Минфин: аукционы ОФЗ | `m3_minfin_ofz.csv` |
-| `moex_rgbi` | M3 | Мосбиржа: индексы ОФЗ RGBI/RGBITR (ISS) | `m3_moex_indices.csv` |
-| `roskazna_eks` | M5 | Росказна: размещение ЕКС на депозитах | `m5_roskazna_eks.csv` |
-| `cbr_bliquidity` | M5 / GT | ЦБ: ликвидность банковского сектора (ground truth) | `m5_cbr_bliquidity.csv` |
-| `cbr_sors` | M5 | ЦБ: СОРС «Привлечённые средства» (листинг Excel) | `m5_cbr_sors_files.csv` |
-
-> Имя Python-пакета — `liquidity_sentinel` (с подчёркиванием): дефисы в именах
-> модулей Python недопустимы. Имя `liquidity-sentinel` используется для
-> Docker-образа и сервиса.
-
-## Структура проекта
-
-```
-liquidity_sentinel/         # Python-пакет
-├── config.py               # URL источников, пути, параметры по умолчанию
-├── http.py                 # сессия requests с ретраями, обход TLS для Росказны
-├── io_utils.py             # парсинг рус. чисел, read_html, сохранение артефактов
-├── service.py              # запуск сбора + загрузка артефактов (для CLI и дашборда)
-├── cli.py                  # точка входа сбора
-└── collectors/
-    ├── base.py             # базовый Collector + CollectResult (изоляция ошибок)
-    ├── cbr.py              # 6 коллекторов ЦБ (M1, M2, M5)
-    ├── minfin.py           # аукционы ОФЗ (M3)
-    ├── moex.py             # индексы гособлигаций (M3, контекст)
-    └── roskazna.py         # размещения ЕКС (M5)
-dashboard.py                # Streamlit-дашборд (онлайн/офлайн)
-Dockerfile                  # образ дашборда + коллекторов
-docker-compose.yml          # сервис дашборда + одноразовый сборщик
-data/
-├── raw/                    # сырые ответы источников (gitignore)
-└── processed/              # очищенные CSV + _manifest.json (gitignore)
+```powershell
+pip install -r requirements.txt
 ```
 
-## Быстрый старт через Docker (рекомендуется)
+Нужны **pyarrow** (parquet) и для режима ML — **shap**.
 
-Ничего, кроме Docker, ставить не нужно.
+## 2. Данные (парсинг)
+
+```powershell
+python -m liquidity_sentinel.cli --from 2014-01-01
+```
+
+Сырые → `data/raw/`, CSV → `data/processed/`. В дашборде: **💧 Сбор данных**.
+
+| Коллектор | Модуль | Выходной CSV |
+|-----------|--------|--------------|
+| cbr_reserves | M1 | m1_cbr_reserves.csv |
+| cbr_ruonia | M1 | m1_cbr_ruonia.csv |
+| cbr_keyrate | M2 | m2_cbr_keyrate.csv |
+| cbr_repo | M2 | m2_cbr_repo.csv |
+| minfin_ofz | M3 | m3_minfin_ofz.csv |
+| moex_rgbi | M3 | m3_moex_indices.csv |
+| fns_calendar | M4 | m4_fns_calendar.csv |
+| roskazna_eks | M5 | m5_roskazna_eks.csv |
+| cbr_bliquidity | M5 / GT | m5_cbr_bliquidity.csv |
+| cbr_sors | M5 | m5_cbr_sors_files.csv |
+
+## 3. Признаки (модули М1–М5)
+
+```powershell
+python scripts/build_features.py
+```
+
+Итог: `data/processed/features.parquet` — без него LSI не откроется.  
+В дашборде: **LSI → «Пересобрать признаки»**.
+
+## 4. Дашборд
+
+```powershell
+streamlit run dashboard.py
+```
+
+http://localhost:8501
+
+| Раздел | Содержание |
+|--------|------------|
+| **📊 LSI (итог)** | график LSI, статус, вклады, сигналы, стресс-эпизоды |
+| **💧 Сбор данных** | онлайн/офлайн коллекторы, графики M1–M5 |
+
+Метод LSI: **Baseline (формула)** или **ML** (нужна `data/models/lsi_boosting.joblib`).
+
+## 5. ML (опционально)
+
+```powershell
+python scripts/train_lsi_boosting.py
+```
+
+## 6. Проверки
+
+```powershell
+python scripts/verify_tz_episodes.py
+python scripts/verify_lsi_realism.py
+```
+
+## Docker
 
 ```bash
-# собрать образ и поднять дашборд
 docker compose up --build
-
-# дашборд: http://localhost:8501
+docker compose run --rm collector --from 2014-01-01
 ```
 
-Том `./data` монтируется в контейнер — собранные данные сохраняются между
-перезапусками. Разовый сбор данных в офлайн-кэш (без дашборда):
+## LSI
 
-```bash
-# собрать всё за период по умолчанию
-docker compose run --rm collector
+Пороги: зелёный &lt; 40, жёлтый 40–70, красный ≥ 70.  
+Подробнее: [docs/aggregation_rationale.md](docs/aggregation_rationale.md)
 
-# конкретный источник за период
-docker compose run --rm collector --source cbr --from 2014-01-01 --to 2026-06-01
+## Что не в git
+
+`data/`, `*.pdf`, `*.pptx`, `.venv/` — [.gitignore](.gitignore)
+
+## Структура
+
 ```
-
-## Дашборд
-
-Streamlit-приложение с **переключателем режима** в боковой панели:
-
-- 🟢 **Онлайн (live)** — данные тянутся из источников вживую; есть кнопка
-  «Обновить сейчас» и опциональное авто-обновление по интервалу;
-- 💾 **Офлайн (сохранённые)** — показываются ранее собранные CSV из
-  `data/processed/` (мгновенно, без обращения к сети).
-
-Содержит ключевые индикаторы (ключевая ставка, RUONIA, дефицит/профицит
-ликвидности, доходность ОФЗ), статус коллекторов и графики по модулям M1–M5.
-
-## Локальный запуск без Docker
-
-На системе доступен `python3` (не `python`):
-
-```bash
-pip3 install -r requirements.txt
-
-# дашборд
-streamlit run dashboard.py            # http://localhost:8501
-
-# сбор данных из CLI
-python3 -m liquidity_sentinel.cli                 # собрать всё (с 2014-01-01)
-python3 -m liquidity_sentinel.cli --source cbr    # только источники ЦБ
-python3 -m liquidity_sentinel.cli --key minfin_ofz --from 2026-01-01 --to 2026-06-01
-python3 -m liquidity_sentinel.cli --list          # список коллекторов
+dashboard.py           → единая точка входа
+liquidity_sentinel/    → коллекторы, CLI
+src/modules/           → признаки M1–M5
+src/aggregation/       → LSI, backtest
+src/dashboard/         → UI (LSI + сбор)
 ```
-
-После сбора формируется `data/processed/_manifest.json` со сводкой:
-статус, число строк и пути к артефактам по каждому источнику.
-
-## Особенности реализации (нюансы источников)
-
-- **Минфин** отдаёт страницу в кодировке **cp1251** — декодируется принудительно.
-- **Росказна** использует сертификат **российского УЦ** — для неё отключена
-  проверка TLS (`verify=False`), данные публичные.
-- **Числа ЦБ/Минфина** содержат неразрывные пробелы-разряды и десятичную запятую
-  (`5 765 634,8`) — нормализуются в `io_utils.parse_ru_number`.
-- **Таблица ликвидности ЦБ** (ground truth) имеет multiindex-заголовок;
-  колонки мапятся по устойчивым числовым кодам (1–15).
-- **RUONIA**: страница ЦБ отдаёт только последние значения (дневной снапшот);
-  полная история межбанковской ставки берётся из таблицы ликвидности и при
-  ежедневном запуске накапливается.
-- **Мосбиржа (ISS API)** — пагинация истории по 100 строк через `start`.
-
-## Дальше по ТЗ
-
-1. Расчётные модули M1–M5 (сигналы стресса, MAD-нормализация за окно 3 года).
-2. Агрегационный слой → Liquidity Stress Index (LSI 0–100) + интерпретация вклада.
-3. Дашборд с алертами 🟢/🟡/🔴 и бэктест (дек.2014, фев.2022, авг.2023).
-4. Бонус: LLM-комментарий и чат-аналитик (RAG по данным системы).
